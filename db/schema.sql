@@ -1,7 +1,5 @@
--- Run once as the DB admin (signuprdsmaster) BEFORE the app starts:
---   psql "host=<endpoint> dbname=signuprds user=signuprdsmaster sslmode=require" -f schema.sql
--- Tables created by the admin automatically get the app user's privileges
--- through the ALTER DEFAULT PRIVILEGES statement run when the user was created.
+-- Applied by deploy/db-bootstrap.sh on every deploy, as the DB admin. Safe to run again.
+-- The script then grants the app user access to these tables.
 CREATE TABLE IF NOT EXISTS users (
     id            TEXT PRIMARY KEY,
     name          TEXT NOT NULL,

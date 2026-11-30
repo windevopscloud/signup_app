@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import secrets
+import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -128,7 +129,20 @@ def check_new_password(p1, p2):
 
 
 # ----------------------------------------------------------------------- app
+def setup_logging():
+    """Send app logs and Flask's unhandled-exception tracebacks to stdout, so the log
+    collector (Alloy -> Loki, kubectl logs) sees them. The OpenTelemetry agent can install
+    its own root handler, which makes logging.basicConfig a no-op, so add ours explicitly."""
+    root = logging.getLogger()
+    if not any(type(h) is logging.StreamHandler for h in root.handlers):
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        root.addHandler(handler)
+    root.setLevel(os.environ.get("LOG_LEVEL", "INFO").upper())
+
+
 def create_app():
+    setup_logging()
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=config.get("SECRET_KEY"),
@@ -174,7 +188,11 @@ def create_app():
         try:
             with db.connect() as conn:
                 conn.execute("SELECT 1")
+                if not conn.execute("SELECT to_regclass('public.users') AS t").fetchone()["t"]:
+                    log.error("readyz: table users is missing (run deploy/db-bootstrap.sh)")
+                    return "schema missing", 503
         except Exception:  # noqa: BLE001
+            log.exception("readyz: database check failed")
             return "database unavailable", 503
         return "ok"
 

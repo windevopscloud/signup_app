@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs on the tools EC2 (has psql, IAM role). Creates or syncs the app DB user so its
-# password matches the current version of the signup/poc/rds-app secret. Safe to repeat.
+# password matches the current version of the signup/poc/rds-app secret, then creates the tables
+# (db/schema.sql) so a rebuilt, empty RDS works. Safe to repeat.
 set -euo pipefail
 export HOME=/root
 REGION="${AWS_REGION:-us-west-2}"
@@ -27,3 +28,15 @@ SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'dbname', :'app_user') \gex
 SELECT format('GRANT USAGE, CREATE ON SCHEMA public TO %I', :'app_user') \gexec
 SQL
 echo "Database user ready"
+
+# Tables (CREATE TABLE IF NOT EXISTS). Run as the admin from the repo root, then give the app user
+# access to them (it may also already own tables created earlier by app.init_db).
+echo "Applying db/schema.sql"
+psql "host=${HOST} port=${PORT} dbname=${DB} user=${MASTER_USER} sslmode=require" \
+  -v ON_ERROR_STOP=1 -v app_user="$APP_USER" -f db/schema.sql
+psql "host=${HOST} port=${PORT} dbname=${DB} user=${MASTER_USER} sslmode=require" \
+  -v ON_ERROR_STOP=1 -v app_user="$APP_USER" <<'SQL'
+SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', :'app_user') \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', :'app_user') \gexec
+SQL
+echo "Database schema ready"
