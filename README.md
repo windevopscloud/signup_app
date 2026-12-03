@@ -23,8 +23,8 @@ Secrets are mounted as files under /mnt/secrets-store; the app reads them throug
 1. Terraform applied (EKS + add-on, RDS, `secrets` module, ECR repo `signup-app`).
 2. Create the tables once, as the DB admin, from the tools instance:
        psql "host=<endpoint> dbname=signuprds user=signuprdsmaster sslmode=require" -f db/schema.sql
-3. Secrets in Secrets Manager: `signup/poc/rds-app` (username, password, ...),
-   `ses/poc/smtp` (SMTP_USER, SMTP_PASSWORD), `signup/poc/app` ({"SECRET_KEY": "<openssl rand -hex 32>"}).
+3. Secrets in Secrets Manager: `signup/dev/rds-app` (username, password, ...),
+   `ses/dev/smtp` (SMTP_USER, SMTP_PASSWORD), `signup/dev/app` ({"SECRET_KEY": "<openssl rand -hex 32>"}).
 4. Push the image (see above), fill the <placeholders> in k8s/*.yaml, then:
        kubectl apply -f k8s/00-serviceaccount.yaml -f k8s/10-secretproviderclass.yaml \
                      -f k8s/20-configmap.yaml -f k8s/30-deployment.yaml

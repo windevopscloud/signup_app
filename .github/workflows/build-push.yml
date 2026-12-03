@@ -16,16 +16,16 @@ on:
       - "requirements.txt"
 
 env:
-  AWS_REGION: us-west-2
-  AWS_DEFAULT_REGION: us-west-2
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
   ECR_REPO: signup-app
   APP_NAME: signup-app
-  ENVIRONMENT: poc
-  DB_PARAM: /rds/signup-poc/endpoint
+  ENVIRONMENT: dev
+  DB_PARAM: /rds/signup-dev/endpoint
 
 jobs:
   build:
-    runs-on: signup_app-runner-poc
+    runs-on: signup_app-runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -57,7 +57,7 @@ jobs:
   deploy:
     needs: build
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == 'yes'
-    runs-on: signup_app-runner-poc
+    runs-on: signup_app-runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -69,7 +69,7 @@ jobs:
           DB_HOST=$(aws ssm get-parameter --name "$DB_PARAM" --query Parameter.Value --output text)
           CERT_ARN=$(aws ssm get-parameter --name "/${ENVIRONMENT}/acm/signup-cert-arn" --query Parameter.Value --output text)
           TAG="${GITHUB_SHA::7}"
-          F=k8s/overlays/poc/kustomization.yaml
+          F=k8s/overlays/dev/kustomization.yaml
           sed -i "s|__ACCOUNT_ID__|${ACCOUNT_ID}|g; s|__REGISTRY__|${REGISTRY}|g; s|__DB_HOST__|${DB_HOST}|g; s|__IMAGE_TAG__|${TAG}|g; s|__CERT_ARN__|${CERT_ARN}|g" "$F"
           if grep -q "__" "$F"; then echo "Unreplaced tokens"; cat "$F"; exit 1; fi
           echo "BUCKET=bundles-${ACCOUNT_ID}-${ENVIRONMENT}" >> "$GITHUB_ENV"

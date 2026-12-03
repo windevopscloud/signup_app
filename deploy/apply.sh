@@ -4,7 +4,7 @@ export HOME=/root
 export KUBECONFIG=/root/.kube/config
 
 # Safety: refuse to apply if any token was not replaced
-if grep -rq "__[A-Z_]*__" k8s/overlays/poc; then
+if grep -rq "__[A-Z_]*__" k8s/overlays/dev; then
   echo "Unreplaced tokens found"; exit 1
 fi
 
@@ -22,7 +22,7 @@ fi
 # Apply, and retry a few times in case the webhook is still starting up
 applied=0
 for attempt in 1 2 3 4 5; do
-  if kubectl apply -k k8s/overlays/poc; then
+  if kubectl apply -k k8s/overlays/dev; then
     applied=1; break
   fi
   echo "Apply failed (attempt $attempt of 5), retrying in 15s..."

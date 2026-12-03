@@ -1,11 +1,11 @@
 #!/bin/bash
 # Runs on the tools EC2 (has psql, IAM role). Creates or syncs the app DB user so its
-# password matches the current version of the signup/poc/rds-app secret, then creates the tables
+# password matches the current version of the signup/dev/rds-app secret, then creates the tables
 # (db/schema.sql) so a rebuilt, empty RDS works. Safe to repeat.
 set -euo pipefail
 export HOME=/root
-REGION="${AWS_REGION:-us-west-2}"
-APP_SECRET="${APP_SECRET:-signup/poc/rds-app}"
+REGION="${AWS_REGION:-us-east-1}"
+APP_SECRET="${APP_SECRET:-signup/dev/rds-app}"
 
 get() { aws secretsmanager get-secret-value --region "$REGION" --secret-id "$1" --query SecretString --output text; }
 

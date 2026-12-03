@@ -29,7 +29,7 @@ patches:
       metadata:
         name: signup-app
         annotations:
-          eks.amazonaws.com/role-arn: arn:aws:iam::__ACCOUNT_ID__:role/signup-app-secrets-poc-role
+          eks.amazonaws.com/role-arn: arn:aws:iam::__ACCOUNT_ID__:role/signup-app-secrets-dev-role
   - patch: |-
       apiVersion: networking.k8s.io/v1
       kind: Ingress
